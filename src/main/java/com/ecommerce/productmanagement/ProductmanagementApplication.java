@@ -4,10 +4,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class UsermanagementApplication {
+public class ProductmanagementApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(UsermanagementApplication.class, args);
+		SpringApplication.run(ProductmanagementApplication.class, args);
 	}
 
 }

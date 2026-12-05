@@ -1,6 +1,6 @@
 spring:
   application:
-    name: usermanagement
+    name: productmanagement
   h2:
     console:
       enabled: true
