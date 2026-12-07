@@ -1,6 +1,6 @@
 package com.ecommerce.usermanagement.config;
 
-import com.ecommerce.usermanagement.events.Topics;
+import com.ecommerce.usermanagement.event.KafkaTopics;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Bean;
@@ -25,7 +25,7 @@ public class KafkaTopicConfig {
      */
     @Bean
     NewTopic usersTopic(AppProperties properties) {
-        return TopicBuilder.name(Topics.USERS)
+        return TopicBuilder.name(KafkaTopics.USERS)
                 .partitions(properties.kafka().partitions())
                 .replicas(properties.kafka().replicationFactor())
                 .build();

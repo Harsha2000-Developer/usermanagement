@@ -9,10 +9,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.ecommerce.usermanagement.events.OutboxRepository;
-import com.ecommerce.usermanagement.events.Topics;
-import com.ecommerce.usermanagement.events.UserEvents;
-import com.ecommerce.usermanagement.persistence.UserRepository;
+import com.ecommerce.usermanagement.event.KafkaTopics;
+import com.ecommerce.usermanagement.event.outgoing.UserEvents;
+import com.ecommerce.usermanagement.repository.OutboxRepository;
+import com.ecommerce.usermanagement.repository.UserRepository;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,9 +52,9 @@ class UserApiIntegrationTest {
     @Autowired
     private MockMvc mvc;
     @Autowired
-    private UserRepository users;
+    private UserRepository userRepository;
     @Autowired
-    private OutboxRepository outbox;
+    private OutboxRepository outboxRepository;
     @Autowired
     private KafkaAdmin kafkaAdmin;
     @Autowired
@@ -71,8 +71,8 @@ class UserApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value("grace@example.test"));
 
-        assertThat(users.findById(id)).isPresent();
-        await().atMost(Duration.ofSeconds(20)).until(() -> outbox.countByPublishedAtIsNull() == 0);
+        assertThat(userRepository.findById(id)).isPresent();
+        await().atMost(Duration.ofSeconds(20)).until(() -> outboxRepository.countByPublishedAtIsNull() == 0);
 
         List<JsonNode> events = readEvents(id.toString());
         assertThat(events).extracting(event -> event.get("type").asString()).contains(UserEvents.REGISTERED);
@@ -97,7 +97,7 @@ class UserApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Renamed"));
 
-        await().atMost(Duration.ofSeconds(20)).until(() -> outbox.countByPublishedAtIsNull() == 0);
+        await().atMost(Duration.ofSeconds(20)).until(() -> outboxRepository.countByPublishedAtIsNull() == 0);
         assertThat(readEvents(second.toString())).extracting(event -> event.get("type").asString())
                 .contains(UserEvents.REGISTERED, UserEvents.UPDATED);
     }
@@ -128,7 +128,7 @@ class UserApiIntegrationTest {
         List<JsonNode> found = new ArrayList<>();
         try (KafkaConsumer<String, String> consumer =
                      new KafkaConsumer<>(config, new StringDeserializer(), new StringDeserializer())) {
-            consumer.subscribe(List.of(Topics.USERS));
+            consumer.subscribe(List.of(KafkaTopics.USERS));
             await().atMost(Duration.ofSeconds(20)).until(() -> {
                 for (ConsumerRecord<String, String> record : consumer.poll(Duration.ofMillis(500))) {
                     if (key.equals(record.key())) {
